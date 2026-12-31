@@ -51,7 +51,7 @@ One `character.json` per character, beside its sculpt script. `review_sheet.py` 
 - `soles`: meshes that touch the floor; the character's left is +X
 - `keep_apart`: pairs whose faces must never cut into each other during a clip
 
-**`clips`** are named as in the Blender file, and the last frame repeats the first. `ground_speed_m_s` is measured in the game; the tools convert it by `height_m / game_height_m`. `contact` gives each foot's landing moment and time on the floor, both as shares of the cycle. A limp is simply a shorter share on one side.
+**`clips`** are named as in the Blender file, and the last frame repeats the first. `ground_speed_m_s` is measured in the game; the tools convert it by `height_m / game_height_m`. `contact` gives each foot's landing moment and time on the floor, both as shares of the cycle. A limp is simply a shorter share on one side. `library_clips.py` adds `motion` (`in_place` or `root`) and `source` (`pack`, `clip`, `license`) to the clips it brings in; keep them, for credits and for bringing the clip in again.
 
 Stages: `brief`, `blockout`, `sculpt`, `game_mesh`, `bake`, `rig`, `clips`, `engine`, `done`. Record approvals as dates. Budgets follow from the closest view: someone the player talks to at arm's length earns several times the triangles of a passer-by, mostly in the head and hands.
 

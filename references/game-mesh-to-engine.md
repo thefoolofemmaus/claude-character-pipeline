@@ -71,7 +71,7 @@ Reuse the project skeleton with its names and rest pose. Rigid things (caps, boo
 
 ## 7. Clips
 
-Make only what the brief lists. One walk and one idle carry most background characters.
+Make only what the brief lists. One walk and one idle carry most background characters. Build a clip by hand when it must fit this character's gait, clothes or props; take common ones (idles, turns, gestures) from a library.
 
 **Building**
 
@@ -81,6 +81,29 @@ Make only what the brief lists. One walk and one idle carry most background char
 - Hands hang closer to the clothes than they look, and thumbs catch first. Turn the hands out a little and fold the thumbs in.
 - Cloth posed from the legs needs easing over the loop: take the highest push from nearby frames, then average. Otherwise it snaps when a knee arrives.
 - The last frame repeats the first. Key every bone in every clip, so blending between clips has nothing to guess.
+
+**From a library**
+
+```bash
+blender -b character.blend --python-exit-code 1 -P scripts/library_clips.py -- --sheet /abs/character.json \
+  --library /abs/pack.glb --clips /abs/clips.json --pack "Pack name" --license "CC0 1.0" --out /abs/animated.blend
+```
+
+```json
+[{"library": "Walk_Loop", "name": "Walk", "motion": "in_place", "loops": true},
+ {"library": "Dodge_RM", "name": "Dodge", "motion": "root", "loops": false}]
+```
+
+It wraps `retarget.py` from `blender-animation`, saves a new file, and records pack, original name and license in the character sheet. Read the license first, and record what it really says.
+
+- Read the bone map it prints. Bones left at rest (fingers, cloth, extra spine) are listed there. Correct a wrong pair with `--map`.
+- It measures arms and legs at rest and corrects T-pose against A-pose, facing, leg length and the height of the hip bone. It cannot see a twisted wrist or a differently shaped foot, so look at the hands and soles.
+- `in_place` takes the steady travel out of a loop and keeps the sway. `root` moves the hips' path over the floor to the root bone. A clip that travels once (a dodge, a fall) needs `root`.
+- A walk made for longer legs still has its own speed. The tool writes that speed for a new clip, and says so if the sheet disagrees. Change one of them, or the feet slide.
+- Cloth bones are at rest. Bake the `follow` rule into the clip, or the skirt cuts the legs.
+- `clip_check.py` expects clips in place. With root motion the loop gap it reports is the travel.
+
+Then check and film it like any other clip.
 
 **Checking**
 
