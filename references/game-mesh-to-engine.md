@@ -101,7 +101,7 @@ It wraps `retarget.py` from `blender-animation`, saves a new file, and records p
 - `in_place` takes the steady travel out of a loop and keeps the sway. `root` moves the hips' path over the floor to the root bone. A clip that travels once (a dodge, a fall) needs `root`.
 - A walk made for longer legs still has its own speed. The tool writes that speed for a new clip, and says so if the sheet disagrees. Change one of them, or the feet slide.
 - Cloth bones are at rest. Bake the `follow` rule into the clip, or the skirt cuts the legs.
-- `clip_check.py` expects clips in place. With root motion the loop gap it reports is the travel.
+- Clips that do not loop are entered as `kind: one_shot`. Add `phases` and `weapon_bone` yourself for an attack.
 
 Then check and film it like any other clip.
 
@@ -114,12 +114,30 @@ blender -b animated.blend --python-exit-code 1 -P scripts/film_clip.py -- --shee
 
 `clip_check.py` counts crossing faces as well as covered points, because a cuff that nicks the edge of a skirt barely shows in the points. Then look closely at the hem, hands and feet through the cycle. Changing one part of a walk moves the rest, so rerun everything after each fix. If the cloth rule changed, rerun the bend test too.
 
+**Attacks and other one-shot clips**
+
+Set `kind: one_shot` in the [character sheet](character-sheet.md), with `phases` and `weapon_bone` for an attack. `clip_check.py` then drops the rules of a cycle and asks instead:
+
+- Does a planted foot stay put in the world, root motion included, without creeping? Frames where a foot lands or leaves are not counted, because a quick step skims the floor.
+- Do joints move calmly outside the strike? From `windup` to `hit_end` they may be sudden, short of a flip.
+- Is the weapon hand fast during the hit? If not, the message names its fastest frame: usually the phases are off, not the swing.
+- Do the first and last pose match `start_pose` and `end_pose`?
+
+The limits for these (`ONE_SHOT_LIMITS`) were set by reasoning and a stand-in, not from finished attacks. Expect to adjust them, and prove each still catches its fault. Walks and idles keep their own.
+
+```bash
+blender -b animated.blend --python-exit-code 1 -P scripts/contact_sheet.py -- --sheet /abs/character.json --clip Slash --out /abs/slash.png
+```
+
+One dot of the path is one frame, so wide gaps are speed. The hit is red and should hold the widest gaps. `film_clip.py` frames the whole move, and with root motion the floor stays still.
+
 **Exporting glTF**
 
 - Start clips at time zero (`export_anim_slide_to_zero`), or every loop holds one frame.
 - Remove leftover vertex paint, which an engine may multiply over the textures.
 - Connect shade (AO) through the exporter's `glTF Material Output` group.
 - Import the file again and compare posed vertices with the original in several frames.
+- Then write the times for the engine: `blender -b animated.blend --python-exit-code 1 -P scripts/clip_times.py -- --sheet /abs/character.json --glb /abs/character.glb`. It stops if the GLB and the clips no longer agree, so run it after every export. Have the game read hit times from that file, not from numbers in code.
 
 ## 8. Engine
 

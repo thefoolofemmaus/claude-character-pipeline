@@ -66,7 +66,8 @@ def read_wishes(path, sheet):
             raise SystemExit(f"Clip {wish}: missing {sorted(missing)}, unknown {sorted(unknown)}")
         if wish["motion"] not in MOTIONS:
             raise SystemExit(f"Clip {wish['name']!r}: motion must be one of {MOTIONS}")
-        wish.setdefault("loops", sheet.get("clips", {}).get(wish["name"], {}).get("loops"))
+        known = sheet.get("clips", {}).get(wish["name"], {})
+        wish.setdefault("loops", known.get("loops", known["kind"] == "loop" if "kind" in known else None))
         if wish["loops"] is None:
             raise SystemExit(f"Clip {wish['name']!r}: say whether it loops, in the clip file or the character sheet")
     names = [wish["name"] for wish in wishes]
@@ -500,10 +501,10 @@ def record(path, wishes, results, pack, license_name, frames_per_second):
         clip = sheet.setdefault("clips", {}).setdefault(wish["name"], {})
         speed = round(travel * frames_per_second / steps / character_sheet.model_scale(sheet), 3) if wish["loops"] else 0
         clip["loops"] = wish["loops"]
+        if "kind" in clip or not wish["loops"]:
+            clip["kind"] = "loop" if wish["loops"] else "one_shot"
         if wish["motion"] == "root":
             clip.setdefault("ground_speed_m_s", 0.0)     # the character moves, not the floor
-            if clip["ground_speed_m_s"]:
-                say(f"{wish['name']} LOOK: root motion, but the sheet's ground speed is not 0")
         elif speed > 0.05:
             if abs(clip.setdefault("ground_speed_m_s", speed) - speed) > 0.05 * speed:
                 say(f"{wish['name']} LOOK: made for {speed} m/s in the game, the sheet says {clip['ground_speed_m_s']}")
