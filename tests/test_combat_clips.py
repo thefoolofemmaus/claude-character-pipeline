@@ -174,6 +174,12 @@ flagged("phases: past the end of the clip", "recovery outside", sheet_for(phases
 refused("phases: a missing one", "phases needs exactly", lambda: notes(sheet_for(phases={"windup": 8})))
 refused("a one-shot that loops", "cannot have loops", lambda: notes(sheet_for(loops=True)))
 refused("a pose from a clip that is not there", "No clip 'Gaurd'", lambda: notes(sheet_for(start_pose="Gaurd")))
+make_attack()
+watched = sheet_for()
+check("weapon: one that no pair watches is named", clip_check.unwatched_weapons(watched) == ["Arm"])
+watched["checks"]["keep_apart"] = ["Arm:Body"]
+check("weapon: one that is in a pair is not", clip_check.unwatched_weapons(watched) == [])
+check("weapon: nothing is asked of a sheet without one", clip_check.unwatched_weapons(sheet_for(weapon_bone=None)) == [])
 refused("a weapon_bone that is not there", "not a bone", lambda: notes(sheet_for(weapon_bone="hand_x")))
 
 # --- walks with root motion, and older sheets -------------------------------------------

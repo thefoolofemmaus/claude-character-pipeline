@@ -335,6 +335,20 @@ def report(name, result):
         print(f"CLIP {name} LOOK: {note}")
 
 
+def follows_only(thing, bone):
+    names = [group.name for group in thing.vertex_groups]
+    return {names[g.group] for vertex in thing.data.vertices for g in vertex.groups if g.weight > 0} == {bone}
+
+
+def unwatched_weapons(sheet):
+    """Meshes held by a weapon bone, if not one of them is in a keep_apart pair. A blade through the wearer's own head
+    raises nothing else."""
+    bones = {clip["weapon_bone"] for clip in sheet.get("clips", {}).values() if clip.get("weapon_bone")}
+    held = sorted(thing.name for thing in bpy.data.objects if thing.type == "MESH" for bone in bones if follows_only(thing, bone))
+    watched = {name for pair in character_sheet.check_settings(sheet)["keep_apart"] for name in pair.split(":")}
+    return [] if watched & set(held) else held
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sheet", required=True, help="absolute path of character.json")
@@ -342,6 +356,9 @@ def main():
     options = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     sheet = character_sheet.load(options.sheet)
     subject = Subject(sheet)
+    weapons = unwatched_weapons(sheet)
+    if weapons:
+        print(f"CLIP LOOK: {', '.join(weapons)} in no keep_apart pair, so a weapon through the head or legs is not seen")
     for name in options.clips or sheet.get("clips", {}):
         report(name, measure(subject, sheet, name))
 

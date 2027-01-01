@@ -60,6 +60,7 @@ Three scripts, so color can change without rebaking:
 3. **Paint** in numpy from the position map: "dust below the knee", "scuffs on the toe". It crosses UV seams unbroken and repaints in seconds.
 
 - Thin folded cloth needs a larger ray offset than skin. A ray that starts inside the sheet bakes its far side: black holes and tears. Reject normals that point inwards and fill the pinholes before painting anything that depends on edges.
+- The lip of a metal plate is often only one or two pixels wide in the atlas. Half-covered pixels then show as black and white dashes along the edge, and baking again does not cure it. If the clay sheet is clean there, it is the texture: point islands narrower than about four pixels at a small flat swatch of the same metal.
 - Start from the approved sculpt's own colors. Stains need soft edges and few of them, or they read as camouflage. Thread close to the cloth's color; pale thread looks like a toy.
 - Deep creases under the eyes darken twice (sculpt paint and cavity) and read as bruises.
 

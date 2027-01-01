@@ -124,6 +124,43 @@ def check_light_mesh_keeps_place():
     check("lighter: low mesh lands on its sculpt", np.abs(shown_points(low) - before).max() < 1e-4)
 
 
+def bad_edges(thing):
+    """Edges that do not have exactly two faces, and edges whose two faces run the same way round."""
+    directions = {}
+    for face in thing.data.polygons:
+        corners = list(face.vertices)
+        for a, b in zip(corners, corners[1:] + corners[:1]):
+            directions.setdefault((min(a, b), max(a, b)), []).append(a < b)
+    counts = list(directions.values())
+    return sum(len(d) != 2 for d in counts), sum(len(d) == 2 and d[0] == d[1] for d in counts)
+
+
+def check_light_shells_are_closed():
+    """A thick sheet stays one closed solid in the low mesh, whether or not it goes all the way round."""
+    turn = np.linspace(0, 2 * np.pi, 16, endpoint=False)
+    band = np.stack([np.stack([np.cos(turn), np.sin(turn), np.full(16, z)], 1) for z in np.linspace(0, 1, 7)])
+    across, up = np.meshgrid(np.linspace(-1, 1, 9), np.linspace(0, 1, 7))
+    flat = np.stack([across, 0.2 * across ** 2, up], axis=-1)
+    for name, grid, closed in (("band", band, True), ("panel", flat, False)):
+        for choice in ((1, 1), (2, 2), (3, 4), (6, 2)):
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            source = brush.sheet("Source", grid, 0.05, closed)
+            source.data.materials.append(bpy.data.materials.new("Plain"))
+            low = brush.lighter(source, "Low", (choice,))
+            check(f"lighter, thick {name}, steps {choice}: closed and wound one way", bad_edges(low) == (0, 0))
+
+
+def check_thinning_leaves_no_doubles():
+    """A thin lock can collapse flat onto itself, which leaves two faces on the same corners."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    locks = [brush.tube("Lock", [(x * .05, 0, z) for z in np.linspace(0, 1, 12)], 0.02, 4) for x in range(6)]
+    source = brush.join("Source", locks)
+    source.data.materials.append(bpy.data.materials.new("Plain"))
+    low = brush.fewer(source, "Low", 20)
+    corners = [frozenset(face.vertices) for face in low.data.polygons]
+    check("fewer: no face is there twice", len(corners) > 0 and len(set(corners)) == len(corners))
+
+
 def check_tubes():
     paths = {"reported path": [(0, 0, 0), (0, 1, 0), (0, 1, 1), (1, 1, 1)],
              "straight x": [(0, 0, 0), (1, 0, 0), (2, 0, 0)], "straight z": [(0, 0, 0), (0, 0, 1), (0, 0, 2)],
@@ -152,6 +189,8 @@ check_rig_survives("bind_like", reweighted)
 check_rig_survives("fuse", fused)
 check_binding_keeps_place()
 check_light_mesh_keeps_place()
+check_light_shells_are_closed()
+check_thinning_leaves_no_doubles()
 check_tubes()
 print("CHECKS failed:", len(failures))
 sys.exit(1 if failures else 0)
