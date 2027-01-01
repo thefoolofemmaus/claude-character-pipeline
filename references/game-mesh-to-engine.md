@@ -60,6 +60,7 @@ Three scripts, so color can change without rebaking:
 3. **Paint** in numpy from the position map: "dust below the knee", "scuffs on the toe". It crosses UV seams unbroken and repaints in seconds.
 
 - Thin folded cloth needs a larger ray offset than skin. A ray that starts inside the sheet bakes its far side: black holes and tears. Reject normals that point inwards and fill the pinholes before painting anything that depends on edges.
+- The lip of a metal plate is often only one or two pixels wide in the atlas. Half-covered pixels then show as black and white dashes along the edge, and baking again does not cure it. If the clay sheet is clean there, it is the texture: point islands narrower than about four pixels at a small flat swatch of the same metal.
 - Start from the approved sculpt's own colors. Stains need soft edges and few of them, or they read as camouflage. Thread close to the cloth's color; pale thread looks like a toy.
 - Deep creases under the eyes darken twice (sculpt paint and cavity) and read as bruises.
 
@@ -71,7 +72,7 @@ Reuse the project skeleton with its names and rest pose. Rigid things (caps, boo
 
 ## 7. Clips
 
-Make only what the brief lists. One walk and one idle carry most background characters.
+Make only what the brief lists. One walk and one idle carry most background characters. Build a clip by hand when it must fit this character's gait, clothes or props; take common ones (idles, turns, gestures) from a library.
 
 **Building**
 
@@ -82,6 +83,29 @@ Make only what the brief lists. One walk and one idle carry most background char
 - Cloth posed from the legs needs easing over the loop: take the highest push from nearby frames, then average. Otherwise it snaps when a knee arrives.
 - The last frame repeats the first. Key every bone in every clip, so blending between clips has nothing to guess.
 
+**From a library**
+
+```bash
+blender -b character.blend --python-exit-code 1 -P scripts/library_clips.py -- --sheet /abs/character.json \
+  --library /abs/pack.glb --clips /abs/clips.json --pack "Pack name" --license "CC0 1.0" --out /abs/animated.blend
+```
+
+```json
+[{"library": "Walk_Loop", "name": "Walk", "motion": "in_place", "loops": true},
+ {"library": "Dodge_RM", "name": "Dodge", "motion": "root", "loops": false}]
+```
+
+It wraps `retarget.py` from `blender-animation`, saves a new file, and records pack, original name and license in the character sheet. Read the license first, and record what it really says.
+
+- Read the bone map it prints. Bones left at rest (fingers, cloth, extra spine) are listed there. Correct a wrong pair with `--map`.
+- It measures arms and legs at rest and corrects T-pose against A-pose, facing, leg length and the height of the hip bone. It cannot see a twisted wrist or a differently shaped foot, so look at the hands and soles.
+- `in_place` takes the steady travel out of a loop and keeps the sway. `root` moves the hips' path over the floor to the root bone. A clip that travels once (a dodge, a fall) needs `root`.
+- A walk made for longer legs still has its own speed. The tool writes that speed for a new clip, and says so if the sheet disagrees. Change one of them, or the feet slide.
+- Cloth bones are at rest. Bake the `follow` rule into the clip, or the skirt cuts the legs.
+- Clips that do not loop are entered as `kind: one_shot`. Add `phases` and `weapon_bone` yourself for an attack.
+
+Then check and film it like any other clip.
+
 **Checking**
 
 ```bash
@@ -91,12 +115,30 @@ blender -b animated.blend --python-exit-code 1 -P scripts/film_clip.py -- --shee
 
 `clip_check.py` counts crossing faces as well as covered points, because a cuff that nicks the edge of a skirt barely shows in the points. Then look closely at the hem, hands and feet through the cycle. Changing one part of a walk moves the rest, so rerun everything after each fix. If the cloth rule changed, rerun the bend test too.
 
+**Attacks and other one-shot clips**
+
+Set `kind: one_shot` in the [character sheet](character-sheet.md), with `phases` and `weapon_bone` for an attack. `clip_check.py` then drops the rules of a cycle and asks instead:
+
+- Does a planted foot stay put in the world, root motion included, without creeping? Frames where a foot lands or leaves are not counted, because a quick step skims the floor.
+- Do joints move calmly outside the strike? From `windup` to `hit_end` they may be sudden, short of a flip.
+- Is the weapon hand fast during the hit? If not, the message names its fastest frame: usually the phases are off, not the swing.
+- Do the first and last pose match `start_pose` and `end_pose`?
+
+The limits for these (`ONE_SHOT_LIMITS`) were set by reasoning and a stand-in, not from finished attacks. Expect to adjust them, and prove each still catches its fault. Walks and idles keep their own.
+
+```bash
+blender -b animated.blend --python-exit-code 1 -P scripts/contact_sheet.py -- --sheet /abs/character.json --clip Slash --out /abs/slash.png
+```
+
+One dot of the path is one frame, so wide gaps are speed. The hit is red and should hold the widest gaps. `film_clip.py` frames the whole move, and with root motion the floor stays still.
+
 **Exporting glTF**
 
 - Start clips at time zero (`export_anim_slide_to_zero`), or every loop holds one frame.
 - Remove leftover vertex paint, which an engine may multiply over the textures.
 - Connect shade (AO) through the exporter's `glTF Material Output` group.
 - Import the file again and compare posed vertices with the original in several frames.
+- Then write the times for the engine: `blender -b animated.blend --python-exit-code 1 -P scripts/clip_times.py -- --sheet /abs/character.json --glb /abs/character.glb`. It stops if the GLB and the clips no longer agree, so run it after every export. Have the game read hit times from that file, not from numbers in code.
 
 ## 8. Engine
 

@@ -180,7 +180,11 @@ def light_piece(info, choice):
         around = grid_faces(tall, wide, closed)
         faces += [tuple(start + v for v in (face if shell == 0 else face[::-1])) for face in around]
     size = wide * tall
-    if shells == 2:
+    if shells == 2 and closed:                                     # a rim at each end and no sides
+        rim = [(c, (c + 1) % wide) for c in range(wide)]
+        rim += [(size - wide + b, size - wide + a) for a, b in rim]
+        faces += [(b, a, a + size, b + size) for a, b in rim]
+    elif shells == 2:
         rim = ([(c, c + 1) for c in range(wide - 1)] + [(r * wide + wide - 1, (r + 1) * wide + wide - 1) for r in range(tall - 1)]
                + [(size - 1 - c, size - 2 - c) for c in range(wide - 1)] + [((r + 1) * wide, r * wide) for r in range(tall - 1)])
         faces += [(b, a, a + size, b + size) for a, b in rim]
@@ -266,6 +270,7 @@ def fewer(source, name, triangles):
     modifier = low.modifiers.new("Fewer", "DECIMATE")
     modifier.ratio = triangles / len(low.data.loop_triangles)
     apply_modifier(low, modifier)
+    low.data.validate()                     # a thin piece can fold flat and leave the same face twice
     return low
 
 

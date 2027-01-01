@@ -37,10 +37,10 @@ Prefer **human** whenever a decent base body exists. It keeps eye and mouth loop
 | 4 | Game mesh | Low mesh, wire sheet | Silhouette matches the sculpt; loops at joints, eyes and mouth; **quick bend test passes before any UV work** |
 | 5 | UV and bake | Texture set | Low mesh beside sculpt in the same views; no seams or skewed detail at the closest view. **User approves** |
 | 6 | Rig | Bound mesh, stress poses | Arms raised, elbows 120°, crouch, head turned, and every pose the brief lists; weights sum to 1, at most 4 per vertex. **User approves** |
-| 7 | Clips | Looping clips, a film of each | `clip_check.py` clean or each LOOK line explained; films watched. **User approves** |
+| 7 | Clips | Looping and one-shot clips, a film of each, a contact sheet of each attack | `clip_check.py` clean or each LOOK line explained; films watched. **User approves** |
 | 8 | Engine | Imported character | Seen in the game's own light and camera, standing, moving and close up; project tests pass |
 
-Stop at each approval and show the sheets. Update `stage` and `approvals` in the character sheet. Stages 4 to 8 are detailed in [game mesh to engine](references/game-mesh-to-engine.md); read it on reaching stage 4. For a Godot project also read [Godot notes](references/godot.md) at stage 7. Putting the character into the game changes the project, so get the user's go-ahead for stage 8 itself.
+Stop at each approval and show the sheets. Update `stage` and `approvals` in the character sheet. Stages 4 to 8 are detailed in [game mesh to engine](references/game-mesh-to-engine.md); read it on reaching stage 4. Clips may be built by hand or brought in from an animation pack with `library_clips.py`; both pass the same gate. For a Godot project also read [Godot notes](references/godot.md) at stage 7. Putting the character into the game changes the project, so get the user's go-ahead for stage 8 itself.
 
 ## Review sheets
 
@@ -65,6 +65,9 @@ Use absolute paths. A Flatpak Blender ignores the working directory and has a pr
 | `walk_check.py` | As soon as cloth has bones | Does hanging cloth snap or let a leg through between poses? |
 | `clip_check.py` | On every finished clip | Do feet slide or sink, does it loop, does a joint snap, do hands or legs cut the clothes? |
 | `film_clip.py` | On every finished clip | Does it look right over a floor moving at the real speed? |
+| `contact_sheet.py` | On every attack | Do windup, hit and recovery read, and where does the weapon hand go? |
+
+Two scripts are not checks. `library_clips.py` puts an animation pack's clips on the character and saves a new file. `clip_times.py` writes `<character>_clips.json` beside the exported GLB, with lengths, looping, motion and hit times in seconds. See stage 7.
 
 Each takes `--sheet /abs/character.json` and reads mesh names, layers and clip facts from it, so a check can be repeated months later. Put names there, not in the scripts. The clip tools assume two legs, facing -Y. A creature with more needs its own version.
 
@@ -96,7 +99,7 @@ Lessons paid for:
 
 ## Handing off to other skills
 
-`blender-sculpting` for proportions and multires, `blender-retopology-uv` for loops and unwrapping, `blender-texture-baking` for maps, `blender-clothing` for garment clipping, `blender-character-rigging` for stress poses, `blender-animation` for actions and root motion, `blender-export-pipelines` for delivery, `blender-asset-qa` for defects. Load one when its stage arrives. They come from [el4cteo/blender-skills](https://github.com/el4cteo/blender-skills). `bend_check.py` and `walk_check.py` import `stress_poses.py` from `blender-character-rigging`, and `clip_check.py` imports `bend_check.py`, so that skill must be installed beside this one or in `~/.claude/skills`.
+`blender-sculpting` for proportions and multires, `blender-retopology-uv` for loops and unwrapping, `blender-texture-baking` for maps, `blender-clothing` for garment clipping, `blender-character-rigging` for stress poses, `blender-animation` for actions and root motion, `blender-export-pipelines` for delivery, `blender-asset-qa` for defects. Load one when its stage arrives. They come from [el4cteo/blender-skills](https://github.com/el4cteo/blender-skills). `bend_check.py` and `walk_check.py` import `stress_poses.py` from `blender-character-rigging`, and `clip_check.py` imports `bend_check.py`, so that skill must be installed beside this one or in `~/.claude/skills`. `library_clips.py` needs `blender-animation` in the same way.
 
 ## Reporting
 

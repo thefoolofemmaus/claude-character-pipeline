@@ -37,7 +37,9 @@ One `character.json` per character, beside its sculpt script. `review_sheet.py` 
   },
   "clips": {
     "Walk": {"loops": true, "ground_speed_m_s": 1.2, "contact": {"left": [0.5, 0.6], "right": [0.0, 0.6]}},
-    "Idle": {"loops": true, "ground_speed_m_s": 0.0}
+    "Idle": {"loops": true, "ground_speed_m_s": 0.0},
+    "Slash": {"kind": "one_shot", "motion": "root", "weapon_bone": "hand_r", "start_pose": "Idle", "end_pose": "Idle",
+              "phases": {"windup": 8, "hit_start": 10, "hit_end": 13, "recovery": 24}}
   },
   "approvals": {"sculpt": null, "textures": null, "posed_rig": null, "clips": null}
 }
@@ -49,9 +51,17 @@ One `character.json` per character, beside its sculpt script. `review_sheet.py` 
 - `follow`: a file beside the sheet with `follow(armature)`, which settles cloth bones on the posed legs
 - `cloth`, `legs`, `cloth_reach_m`: the hanging piece, what is under it, and how far it may stand off
 - `soles`: meshes that touch the floor; the character's left is +X
-- `keep_apart`: pairs whose faces must never cut into each other during a clip
+- `keep_apart`: pairs whose faces must never cut into each other during a clip. List a held weapon against the head, hair, chest and legs, and a sheath against the hands and legs: library clips were made for empty hands
 
-**`clips`** are named as in the Blender file, and the last frame repeats the first. `ground_speed_m_s` is measured in the game; the tools convert it by `height_m / game_height_m`. `contact` gives each foot's landing moment and time on the floor, both as shares of the cycle. A limp is simply a shorter share on one side.
+**`clips`** are named as in the Blender file, and the last frame of a loop repeats the first. `ground_speed_m_s` is measured in the game; the tools convert it by `height_m / game_height_m`. `contact` gives each foot's landing moment and time on the floor, both as shares of the cycle. A limp is simply a shorter share on one side. `library_clips.py` adds `motion` (`in_place` or `root`) and `source` (`pack`, `clip`, `license`) to the clips it brings in; keep them, for credits and for bringing the clip in again.
+
+Optional in a clip:
+
+- `kind`: `loop` (default) or `one_shot`, for attacks, dodges and falls
+- `motion`: `in_place` (default) or `root`, if the root bone carries the character. The floor then stays still and `ground_speed_m_s` is not used
+- `phases`: all four, as frame numbers in the Blender file. `windup` is the weapon fully drawn back, `hit_start` and `hit_end` are the first and last frame that can hurt, `recovery` is when the character may act again
+- `weapon_bone`: the hand, or a weapon bone; its tip is measured
+- `start_pose`, `end_pose`: the clip whose first frame this one should match, so they blend
 
 Stages: `brief`, `blockout`, `sculpt`, `game_mesh`, `bake`, `rig`, `clips`, `engine`, `done`. Record approvals as dates. Budgets follow from the closest view: someone the player talks to at arm's length earns several times the triangles of a passer-by, mostly in the head and hands.
 
